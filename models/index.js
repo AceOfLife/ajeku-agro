@@ -9,7 +9,7 @@ const basename = path.basename(__filename);
 const db = {};
 
 // ===== USE THE SAME CONFIG THAT WORKED IN TEST-SERVER =====
-const DATABASE_URL = 'postgresql://ajeku_agro_vyd4_user:OrASIUZX5rqtzMmFPitPIbqZw95K6eZH@dpg-db5v2jm7bikc73e5qv4g-a.ohio-postgres.render.com/ajeku_agro_vyd4';
+const DATABASE_URL = 'postgresql://ajeku_agro_lu6t_user:zUjIgIgfcZXgXHfwV7YxuUoyBeZRI8mN@dpg-dbvl0d2vcj2c73d9ehi0-a.oregon-postgres.render.com/ajeku_agro_lu6t';
 
 console.log('=== DATABASE CONNECTION ===');
 

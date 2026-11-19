@@ -8,10 +8,10 @@
     "port": 5432
   },
   "production": {
-    "username": "ajeku_agro_vyd4_user",
-    "password": "OrASIUZX5rqtzMmFPitPIbqZw95K6eZH",
-    "database": "ajeku_agro_vyd4",
-    "host": "dpg-db5v2jm7bikc73e5qv4g-a.ohio-postgres.render.com",
+    "username": "ajeku_agro_lu6t_user",
+    "password": "zUjIgIgfcZXgXHfwV7YxuUoyBeZRI8mN",
+    "database": "ajeku_agro_lu6t",
+    "host": "dpg-dbvl0d2vcj2c73d9ehi0-a.oregon-postgres.render.com",
     "dialect": "postgres",
     "port": 5432,
     "dialectOptions": {
