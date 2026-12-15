@@ -33,6 +33,14 @@ const createWorkerRules = [
   body('password').isString().isLength({ min: 6 }).withMessage('Password min 6 chars'),
 ];
 
+const deductReturnRules = [
+  body('affiliateProductId').isUUID().withMessage('Valid affiliateProductId required'),
+  body('quantity')
+    .isInt({ min: 1 })
+    .withMessage('quantity must be an integer of at least 1'),
+  body('reason').optional().isString().trim(),
+];
+
 module.exports = {
   signupRules,
   loginRules,
@@ -40,4 +48,5 @@ module.exports = {
   changePasswordRules,
   createAffiliateRules,
   createWorkerRules,
+  deductReturnRules,
 };
