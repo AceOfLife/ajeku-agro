@@ -1,5 +1,12 @@
 const bcrypt = require('bcryptjs');
-const { User } = require('../models');
+const { Op } = require('sequelize');
+const {
+  sequelize,
+  User,
+  Product,
+  AffiliateProduct,
+  AffiliateProductReturn,
+} = require('../models');
 const { ok, fail } = require('../utils/response');
 
 const publicUser = (u) => ({
@@ -230,4 +237,153 @@ exports.adminDeleteWorker = async (req, res) => {
 
   await worker.destroy();
   return ok(res, null, 'Worker deleted');
+};
+
+// ---------------------------------------------------------------
+// RETURNS — admin deducts stock, both sides view history
+// ---------------------------------------------------------------
+
+// POST /api/affiliate/admin/returns/deduct   (admin)
+exports.adminDeductReturn = async (req, res) => {
+  const { affiliateProductId, quantity, reason } = req.body;
+
+  const transaction = await sequelize.transaction();
+  try {
+    const ap = await AffiliateProduct.findByPk(affiliateProductId, {
+      lock: transaction.LOCK.UPDATE,
+      transaction,
+    });
+    if (!ap) {
+      await transaction.rollback();
+      return fail(res, 'Affiliate product not found', 404);
+    }
+
+    if (ap.quantity < quantity) {
+      await transaction.rollback();
+      return fail(
+        res,
+        `Cannot return ${quantity} — affiliate only has ${ap.quantity} in stock`,
+        400
+      );
+    }
+
+    const quantityBefore = ap.quantity;
+    const quantityAfter = quantityBefore - quantity;
+
+    await ap.update({ quantity: quantityAfter }, { transaction });
+
+    const record = await AffiliateProductReturn.create(
+      {
+        affiliateProductId,
+        affiliateId: ap.affiliateId,
+        productId: ap.productId,
+        quantityReturned: quantity,
+        quantityBefore,
+        quantityAfter,
+        reason: reason || null,
+        returnedAt: new Date(),
+        recordedBy: req.user.id,
+      },
+      { transaction }
+    );
+
+    await transaction.commit();
+
+    return ok(
+      res,
+      {
+        id: record.id,
+        affiliateProductId,
+        affiliateId: ap.affiliateId,
+        productId: ap.productId,
+        quantityReturned: record.quantityReturned,
+        quantityBefore: record.quantityBefore,
+        quantityAfter: record.quantityAfter,
+        reason: record.reason,
+        returnedAt: record.returnedAt,
+        recordedBy: record.recordedBy,
+      },
+      'Return recorded and inventory updated',
+      201
+    );
+  } catch (err) {
+    await transaction.rollback();
+    return fail(res, 'Failed to process return', 500);
+  }
+};
+
+// GET /api/affiliate/admin/returns
+//   ?affiliateId=<uuid>&affiliateProductId=<uuid>&productId=<uuid>&from=YYYY-MM-DD&to=YYYY-MM-DD
+exports.adminListReturns = async (req, res) => {
+  const { affiliateId, affiliateProductId, productId, from, to } = req.query;
+
+  const where = {};
+  if (affiliateId) where.affiliateId = affiliateId;
+  if (affiliateProductId) where.affiliateProductId = affiliateProductId;
+  if (productId) where.productId = productId;
+  if (from || to) {
+    where.returnedAt = {};
+    if (from) where.returnedAt[Op.gte] = new Date(from);
+    if (to) where.returnedAt[Op.lte] = new Date(`${to}T23:59:59.999Z`);
+  }
+
+  const rows = await AffiliateProductReturn.findAll({
+    where,
+    order: [['returnedAt', 'DESC']],
+    include: [
+      { model: Product, as: 'product', attributes: ['id', 'name'] },
+      { model: User, as: 'affiliate', attributes: ['id', 'name', 'email'] },
+      { model: User, as: 'recordedByUser', attributes: ['id', 'name', 'email'] },
+    ],
+  });
+
+  return ok(
+    res,
+    rows.map((r) => ({
+      id: r.id,
+      affiliateProductId: r.affiliateProductId,
+      affiliateId: r.affiliateId,
+      productId: r.productId,
+      productName: r.product ? r.product.name : null,
+      affiliateName: r.affiliate ? r.affiliate.name : null,
+      quantityReturned: r.quantityReturned,
+      quantityBefore: r.quantityBefore,
+      quantityAfter: r.quantityAfter,
+      reason: r.reason,
+      returnedAt: r.returnedAt,
+      recordedBy: r.recordedByUser
+        ? { id: r.recordedByUser.id, name: r.recordedByUser.name }
+        : null,
+    }))
+  );
+};
+
+// GET /api/affiliate/affiliates/returns   (affiliate — scoped to self)
+exports.listMyReturns = async (req, res) => {
+  const rows = await AffiliateProductReturn.findAll({
+    where: { affiliateId: req.user.id },
+    order: [['returnedAt', 'DESC']],
+    include: [
+      { model: Product, as: 'product', attributes: ['id', 'name'] },
+      { model: User, as: 'recordedByUser', attributes: ['id', 'name'] },
+    ],
+  });
+
+  return ok(
+    res,
+    rows.map((r) => ({
+      id: r.id,
+      affiliateProductId: r.affiliateProductId,
+      productId: r.productId,
+      productName: r.product ? r.product.name : null,
+      quantityReturned: r.quantityReturned,
+      quantityBefore: r.quantityBefore,
+      quantityAfter: r.quantityAfter,
+      reason: r.reason,
+      returnedAt: r.returnedAt,
+      recordedBy: r.recordedByUser
+        ? { id: r.recordedByUser.id, name: r.recordedByUser.name }
+        : null,
+    }))
+  );
 };

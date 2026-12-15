@@ -6,6 +6,7 @@ const { validate } = require('../middleware/validate.middleware');
 const {
   createAffiliateRules,
   createWorkerRules,
+  deductReturnRules,
 } = require('../validators/auth.validator');
 const paymentCtrl = require('../controllers/payment.controller');
 const {
@@ -73,5 +74,9 @@ router.get(
   validate,
   verificationCtrl.adminReport
 );
+
+// Returns — admin deducts affiliate stock and views return history
+router.post('/returns/deduct', deductReturnRules, validate, ctrl.adminDeductReturn);
+router.get('/returns', ctrl.adminListReturns);
 
 module.exports = router;

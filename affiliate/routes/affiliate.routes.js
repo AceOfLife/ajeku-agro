@@ -12,4 +12,7 @@ router.get('/workers', ctrl.listWorkers);
 router.patch('/workers/:id/toggle', ctrl.toggleWorker);
 router.delete('/workers/:id', ctrl.deleteWorker);
 
+// Returns (affiliate views own history)
+router.get('/returns', ctrl.listMyReturns);
+
 module.exports = router;

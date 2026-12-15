@@ -9,6 +9,7 @@ const SaleItem = require('./saleItem.model')(sequelize, DataTypes);
 const Payment = require('./payment.model')(sequelize, DataTypes);
 const Buyer = require('./buyer.model')(sequelize, DataTypes);
 const Verification = require('./verification.model')(sequelize, DataTypes);
+const AffiliateProductReturn = require('./affiliateProductReturn.model')(sequelize, DataTypes);
 
 // Self-referential: affiliate (parent) → workers (children)
 User.hasMany(User, { as: 'workers', foreignKey: 'parentAffiliateId' });
@@ -60,6 +61,25 @@ Verification.belongsTo(Sale, { foreignKey: 'saleId', as: 'sale' });
 Buyer.hasMany(Verification, { foreignKey: 'buyerId', as: 'verifications' });
 Verification.belongsTo(Buyer, { foreignKey: 'buyerId', as: 'buyer' });
 
+// AffiliateProductReturn — stock returned by an affiliate, recorded by admin
+AffiliateProduct.hasMany(AffiliateProductReturn, {
+  foreignKey: 'affiliateProductId',
+  as: 'returns',
+});
+AffiliateProductReturn.belongsTo(AffiliateProduct, {
+  foreignKey: 'affiliateProductId',
+  as: 'affiliateProduct',
+});
+
+User.hasMany(AffiliateProductReturn, { foreignKey: 'affiliateId', as: 'productReturns' });
+AffiliateProductReturn.belongsTo(User, { foreignKey: 'affiliateId', as: 'affiliate' });
+
+Product.hasMany(AffiliateProductReturn, { foreignKey: 'productId', as: 'returns' });
+AffiliateProductReturn.belongsTo(Product, { foreignKey: 'productId', as: 'product' });
+
+User.hasMany(AffiliateProductReturn, { foreignKey: 'recordedBy', as: 'recordedReturns' });
+AffiliateProductReturn.belongsTo(User, { foreignKey: 'recordedBy', as: 'recordedByUser' });
+
 module.exports = {
   sequelize,
   User,
@@ -70,4 +90,5 @@ module.exports = {
   Payment,
   Buyer,
   Verification,
+  AffiliateProductReturn,
 };
